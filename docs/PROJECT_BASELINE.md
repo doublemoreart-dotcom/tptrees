@@ -8,7 +8,8 @@ TP Trees 將臺北市行道樹公開資料整理成可查驗的靜態網站，�
 
 - Source repo：`doublemoreart-dotcom/tptrees`，擁有本目錄的頁面、資料快照、資產、測試與發布交接腳本。
 - 正式網址：`https://dinopeng.com/tptrees/`，所有內部路徑須相容 `/tptrees/` 前綴。
-- 外部專案：`doublemoreart-dotcom/aidata-portal` 是獨立的 Private portal Repo；`doublemoreart-dotcom/dinopeng-com` 是目前正式 Pages 發布 Repo。source repo 只建立可驗證的 bundle 與 handoff，不搜尋或修改兩者的 checkout、remote、Pages、workflow、CNAME、網域或部署設定。
+- 正式發布：自 2026-12-29 起，GitHub Pages 直接從本 Repo 的 `main` 發布；合併或推送到 `main` 就是上線。網域與 `CNAME` 由首頁 Repo `doublemoreart-dotcom/doublemoreart-dotcom.github.io` 管理。
+- 外部專案：`doublemoreart-dotcom/aidata-portal` 與 `doublemoreart-dotcom/dinopeng-com` 已停止發布本站。本 Repo 不搜尋或修改兩者的 checkout、remote、Pages、workflow、CNAME、網域或部署設定。
 
 ## 網站與資料結構
 
@@ -55,6 +56,8 @@ bash scripts/preflight-release.sh
 
 ## 最近正式發布快照
 
+> 以下是 2026-08-24 的歷史紀錄，當時仍由 `dinopeng-com` 發布。自 2026-12-29 起改由本 Repo 的 `main` 直接發布，不可再依下列舊流程操作。
+
 截至 2026-08-24，最近一次改變公開 bundle 並同步至正式站的 source commit 為 `6f57a3ee16bc8428e7244ac862b847e292c12aa5`；該次完成時 `github/main` 與本機 source checkout 均為此 SHA，ahead 0、behind 0，工作樹乾淨，publish 已 finalized、pending publish／rollback 皆無，且沒有 `CNAME`。其後的 authoritative source commit `7b9ef94d49cd144798f0aa92367a0e046bdb59b0` 只更新文件／發布狀態，公開 bundle input 與 release fingerprint 逐 byte 不變，因此正式站不需重新整合或部署。
 
 - 該次 Source 發布前 Routes：14/14；完整 Node tests 與 preflight：34/34；本機真實瀏覽器 normal／failure smoke test 通過，正式資料雙來源皆不可用時會顯示不可查驗狀態，不使用示範樹籍替代查驗結果。
@@ -83,25 +86,25 @@ bash scripts/preflight-release.sh
 3. [ ] 執行 Shell／JavaScript 語法、routes、完整 Node tests、preflight 與必要的真實瀏覽器 smoke test；連續兩次 deterministic `prepare`，確認 fingerprint、bundle SHA／size／entries 與 handoff 相互一致。
 4. [ ] 由文件／規則 task `01a01b1b-94d8-7f52-b5e1-f195d91e1f6d` 完成人工發布審閱，再由 authority `019f5fbe-f9d6-7af1-94ad-d36b38ecdd97` 核發一次性 AUTH；前者不得自行取代後者。
 5. [ ] AUTH 必須綁定 executor task、Repo/remote、base/head SHA、精確 dirty-path allowlist、固定 commit message、fingerprint、bundle SHA、唯一命令、期限與停止條件。prepare 後、staging 前及 staging 後都須比對集合；禁止全域 staging。任一 dirty/staged path、SHA、遠端基底、測試或 artifact 漂移，AUTH 立即失效。
-6. [ ] Source publish 只可操作 `doublemoreart-dotcom/tptrees`。完成後須重新 fetch、核對 published SHA、clean worktree、cleared pending transaction 並產生 `source-ready`；`candidate` 不得交付部署，source push 也不代表正式站已更新。
-7. [ ] `doublemoreart-dotcom/dinopeng-com` 的正式站整合／部署須由中央協調工作階段指定獨立 scoped executor 與另案 AUTH；`doublemoreart-dotcom/aidata-portal` 保持完全分離，本 Repo 與本機測試 task 不修改 Pages、workflow、CNAME 或網域。
+6. [ ] Source publish 只可操作 `doublemoreart-dotcom/tptrees`。完成後須重新 fetch、核對 published SHA、clean worktree、cleared pending transaction 並產生 `source-ready`；推送 `main` 會直接更新正式網站，完成後須等 GitHub Pages 部署成功並執行 `release-site.sh verify`。
+7. [ ] 不再交接給 `doublemoreart-dotcom/dinopeng-com` 或 `doublemoreart-dotcom/aidata-portal`；本 Repo 與本機測試 task 不修改 Pages 設定、workflow、CNAME 或網域。
 
 ## 發布、回復與隔離
 
 - `prepare` 只在 source 未落後快取 `github/main` 時建立 `.release/` bundle 與 handoff；工作區未提交時狀態為 `candidate`。
 - `publish --confirm` 才會 commit 並推送 `doublemoreart-dotcom/tptrees`；一般文件或檢查工作不得自行執行。
 - Source publish 只能 staging 本次人工審閱與 authority 核准的精確路徑；prepare 後、staging 前及 staging 後都必須比對集合，缺少或新增任一路徑即停止。
-- `candidate` handoff 不得部署；source commit 發布後的 `source-ready` handoff 必須先由中央協調工作階段驗證，再另案授權 portal 整合與 `doublemoreart-dotcom/dinopeng-com` 發布。
+- `candidate` handoff 代表尚未發布；`source-ready` handoff 代表該 source commit 已在 `main`，正式網站由 GitHub Pages 直接更新。
 - 本工作流程不得直接搜尋、寫入、同步、commit、push 或部署 `doublemoreart-dotcom/aidata-portal` 與 `doublemoreart-dotcom/dinopeng-com`；部署完成後只能以 `release-site.sh verify` 唯讀比對版本指紋。
 - `publish --confirm` 會以 `.release/pending-publish.env` 保存遠端基底與完整發布範圍；push 或 finalize 中斷時重跑相同命令可安全續跑，遠端漂移則停止。
 - Interrupted publish 只能由原 AUTH 指定 executor 在同一 base/head/path/commit-message 邊界內重跑同一命令；先核對 pending state 與 remote，不能手動 stage、另建 commit 或盲目 push。
-- `rollback --confirm` 是新的 source 寫入交易，必須先確認 `last-publish.env`、當前 remote 正是被回復的 published SHA、工作樹乾淨、pending 互斥且公開樹確有差異，再完成文件審閱與一次性 rollback AUTH。它只恢復公開網站樹並建立新 commit，保留 release 腳本、測試與文件且不改寫歷史；`.release/pending-rollback.env` 保存 `restoring`、`committed`、`ready` 階段，只能在同一 AUTH 內安全續跑。沒有公開網站差異、遠端漂移、非公開樹修改、未追蹤檔案或手動改寫恢復內容都會停止。禁止 reset、force push 或以 rollback 權限修改其他檔案；外部正式站回復仍須另案授權 `dinopeng-com` executor。
+- `rollback --confirm` 是新的 source 寫入交易，必須先確認 `last-publish.env`、當前 remote 正是被回復的 published SHA、工作樹乾淨、pending 互斥且公開樹確有差異，再完成文件審閱與一次性 rollback AUTH。它只恢復公開網站樹並建立新 commit，保留 release 腳本、測試與文件且不改寫歷史；`.release/pending-rollback.env` 保存 `restoring`、`committed`、`ready` 階段，只能在同一 AUTH 內安全續跑。沒有公開網站差異、遠端漂移、非公開樹修改、未追蹤檔案或手動改寫恢復內容都會停止。禁止 reset、force push 或以 rollback 權限修改其他檔案；回復 commit 推送到 `main` 後，正式網站會直接恢復。
 - 不得將 source 檔案直接複製到其他本機專案，也不得在此 repo 加入 `CNAME`。
 
 ## 已知限制
 
 - 官方 CSV 有缺漏與疑似異常值；應保留 manifest 的品質摘要與頁面上的資料限制說明，不把公開欄位推論成完整維護紀錄。
-- 網站是靜態快照，更新頻率取決於 source 更新與外部部署，source push 不等於正式站已更新。
+- 網站是靜態快照，更新頻率取決於 source 更新；推送 `main` 後須等 GitHub Pages 部署完成，正式站才會更新。
 - 樹種圖片以可追溯授權為前提，無可靠對應時允許缺圖，不應用不確定圖片填補。
 - 樹種頁的 Wikimedia 外部圖片可能使瀏覽器完整 `load` 等待超過 30 秒；核心 DOM、dialog、資料與本機資源應分開驗證，不能把外部圖片延遲誤判為本機站台失敗。
 - 線上驗證只能證明公開檔案與版本指紋一致，不能代替瀏覽器互動、無障礙或第三方服務的人工檢查。

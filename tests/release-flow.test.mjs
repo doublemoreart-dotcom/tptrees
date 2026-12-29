@@ -43,18 +43,16 @@ test("dirty worktrees produce an explicit candidate handoff", async (t) => {
   const { output, result } = await writeHandoff(t, { dirty: true, status: "candidate" });
   assert.equal(result.status, 0, result.stderr);
   const handoff = JSON.parse(await readFile(output, "utf8"));
-  assert.equal(handoff.schemaVersion, 2);
+  assert.equal(handoff.schemaVersion, 3);
   assert.equal(handoff.releaseStatus, "candidate");
   assert.equal(handoff.source.workingTreeDirty, true);
   assert.equal(handoff.source.repository, "doublemoreart-dotcom/tptrees");
-  assert.equal(handoff.externalActionRequired.permittedInThisSession, false);
-  assert.equal(handoff.externalActionRequired.authorizationRequired, true);
-  assert.equal(handoff.externalActionRequired.publicationRepository, "doublemoreart-dotcom/dinopeng-com");
-  assert.deepEqual(handoff.externalActionRequired.separatedRepositories, [
-    "doublemoreart-dotcom/aidata-portal",
-    "doublemoreart-dotcom/dinopeng-com",
-  ]);
-  assert.match(handoff.externalActionRequired.action, /must not be deployed/);
+  assert.equal(handoff.publication.repository, "doublemoreart-dotcom/tptrees");
+  assert.equal(handoff.publication.branch, "main");
+  assert.equal(handoff.publication.mainUpdatesLiveSite, true);
+  assert.equal(handoff.publication.authorizationRequired, true);
+  assert.match(handoff.publication.nextAction, /not published/);
+  assert.match(handoff.publication.nextAction, /requires explicit authorization/);
 });
 
 test("clean published sources can produce a source-ready handoff", async (t) => {
@@ -64,7 +62,7 @@ test("clean published sources can produce a source-ready handoff", async (t) => 
   assert.equal(handoff.releaseStatus, "source-ready");
   assert.equal(handoff.source.workingTreeDirty, false);
   assert.equal(handoff.artifact.destinationPath, "tptrees/");
-  assert.match(handoff.externalActionRequired.action, /coordinating task/);
+  assert.match(handoff.publication.nextAction, /release-site\.sh verify/);
 });
 
 test("dirty sources cannot be labeled source-ready", async (t) => {
@@ -106,6 +104,14 @@ test("release tooling preserves the source-only isolation boundary", () => {
   assert.match(rollbackPreparerScript, /outside the public release tree/);
   assert.match(rollbackPreparerScript, /manually modified release file/);
   assert.match(transactionScript, /needs-push[\s\S]+published[\s\S]+changed outside the saved publish transaction/);
+});
+
+test("release tooling publishes only from this repository", async () => {
+  const handoffScript = await readFile(writer, "utf8");
+  for (const source of [releaseScript, updateScript, handoffScript]) {
+    assert.doesNotMatch(source, /doublemoreart-dotcom\/(?:dinopeng-com|aidata-portal)|coordinating (?:session|task)/);
+  }
+  assert.match(releaseScript, /Pushing main is a live publication and requires explicit authorization/);
 });
 
 test("legacy portal sync options fail before touching an external path", async (t) => {

@@ -37,16 +37,16 @@ Usage:
 Commands:
   status    Show source branch, remote divergence, and release fingerprint.
   refresh   Update data/assets and run all source-repo checks.
-  prepare   Validate source and build an isolated deployment handoff bundle.
-  publish   Commit and push doublemoreart-dotcom/tptrees only.
+  prepare   Validate source and build a verifiable release handoff bundle.
+  publish   Commit and push doublemoreart-dotcom/tptrees main. This updates
+            the live site directly through GitHub Pages.
   verify    Read the live site and compare its release fingerprint.
   rollback  Restore the public site tree from before the last scripted publish.
 
 Isolation:
-  No command searches or writes a local mirror, aidata-portal, dinopeng-com,
-  Pages settings, workflow, CNAME, domain, or deployment directory.
-  Cross-project integration and publication require separate authorization in
-  a coordinating session using a source-ready handoff bundle.
+  No command searches or writes another repository, a local mirror, Pages
+  settings, workflow, CNAME, or domain.
+  Pushing main is a live publication and requires explicit authorization.
 USAGE
 }
 
@@ -288,7 +288,7 @@ finalize_pending_publish(){
     BUNDLE "$bundle"
   rm "$state"
   echo "Published TP Trees source ${SOURCE_PUBLISHED:0:12} ($PUBLISHED_COMMIT_COUNT commit(s))."
-  echo "aidata-portal and dinopeng-com were not modified. A coordinating session must process the source-ready handoff."
+  echo "GitHub Pages now publishes this commit to $LIVE_URL/. Run verify after the deployment finishes."
 }
 
 finalize_pending_rollback(){
@@ -336,7 +336,7 @@ finalize_pending_rollback(){
     BUNDLE "$bundle"
   rm "$state"
   echo "TP Trees public release rollback published for a $REVERTED_COMMIT_COUNT-commit source transaction."
-  echo "aidata-portal and dinopeng-com remain unchanged and require a separately authorized coordinating session."
+  echo "GitHub Pages now publishes this rollback to $LIVE_URL/. Run verify after the deployment finishes."
 }
 
 prepare_committed_rollback(){
@@ -511,8 +511,8 @@ prepare_release(){
     RELEASE_SHA256 "$release" \
     BUNDLE "$bundle"
   echo "Prepared source-only release handoff: $bundle"
-  echo "Candidate only: do not deploy this handoff."
-  echo "After source publication, a coordinating session must validate the source-ready handoff and separately authorize portal integration and dinopeng-com publication."
+  echo "Candidate only: this version is not published."
+  echo "Pushing it to main updates the live site directly and requires explicit authorization."
 }
 
 verify_release(){
@@ -573,7 +573,6 @@ publish_release(){
   if [[ "$transaction_status" == "no-change" ]]; then
     bash scripts/build-release-bundle.sh --release-status source-ready
     echo "TP Trees source is already published at ${source_published:0:12}; no publish transaction was recorded."
-    echo "aidata-portal and dinopeng-com were not modified."
     [[ "$VERIFY_AFTER" == "false" ]] || verify_release
     return 0
   fi

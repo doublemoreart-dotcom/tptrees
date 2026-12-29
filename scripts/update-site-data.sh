@@ -180,7 +180,7 @@ verify_live_site(){
     echo "Live verification failed: the published version differs from this source repo." >&2
     echo "  source: ${expected_release:0:12}" >&2
     echo "  live:   ${live_release:0:12}" >&2
-    echo "External deployment handoff is required; this repository will not modify the portal project." >&2
+    echo "Check that this version is on main and that the latest GitHub Pages deployment finished." >&2
     exit 1
   fi
   echo "Live verification complete: ${live_release:0:12}"

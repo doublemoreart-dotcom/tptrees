@@ -101,11 +101,11 @@ bash scripts/update-site-data.sh --prepare-push
 - 待提交檔案。
 - diff 摘要。
 - source repo 的建議 commit / push 指令。
-- 外部部署仍待交接的提醒。
+- 推送 `main` 會直接更新正式網站的提醒。
 
 本工作流程只負責 TP Trees source repo。它不搜尋、不複製、不提交，也不推送其他本機專案或 GitHub Repo。
 
-需要交給正式站部署流程時，使用發布入口建立隔離交接包：
+發布前，使用發布入口建立可驗證的交接包：
 
 ```bash
 bash scripts/release-site.sh prepare
@@ -114,11 +114,11 @@ bash scripts/release-site.sh prepare
 這會產生：
 
 - `.release/bundles/tptrees-<fingerprint>.tar.gz`：可部署的公開檔案；固定排序、檔案 metadata 與 gzip header，讓相同內容可重建出相同 SHA-256。
-- `.release/release-handoff.json`：來源 commit、版本指紋、bundle SHA-256、檔案大小、目標路徑與所需外部動作。
+- `.release/release-handoff.json`：來源 commit、版本指紋、bundle SHA-256、檔案大小、目標路徑與發布方式。
 
-`.release/` 不進版控。`doublemoreart-dotcom/aidata-portal` 是獨立的 Private portal Repo，`doublemoreart-dotcom/dinopeng-com` 是目前正式 Pages 發布 Repo；兩者都必須由中央協調工作階段另案授權接手，本腳本不會跨專案執行。
+`.release/` 不進版控。交接包是驗證與留存用的紀錄，不需要交給其他 Repo 部署；GitHub Pages 會直接發布本 Repo 的 `main`。
 
-工作區尚未 commit 時，handoff 會標記為 `candidate`；`publish` 完成 source commit 後會重建 bundle 與 handoff，狀態才會是 `source-ready`。外部部署只能使用已發布 source commit 對應的版本。
+工作區尚未 commit 時，handoff 會標記為 `candidate`；`publish` 完成 source commit 後會重建 bundle 與 handoff，狀態才會是 `source-ready`。正式網站以已推送到 `main` 的 source commit 為準。
 
 推送後若要確認正式站已經吃到「同一版」：
 
@@ -345,10 +345,10 @@ bash scripts/update-site-data.sh --verify-live-only
 
 - `Live verification complete.`：正式站 HTML 已經有新版標記。
 - 缺少某個 marker：正式站該頁還不是新版，先等 GitHub Pages 部署或清快取。
-- 某個 asset/path 404：頁面 HTML 已更新，但部署端漏同步資產或資料夾。
+- 某個 asset/path 404：頁面 HTML 已更新，但 `main` 缺少該檔案，或 GitHub Pages 尚未發布完成。
 - `curl` 失敗：正式網址無法讀取，需檢查部署狀態或網址設定。
 
-若出現「頁面 HTML 已更新，但 `app/analytics.js`、`app/heroicons.js`、`favicon.ico` 或 `public/social-preview.png` 404」，代表正式站部署內容不完整。請把 `.release/release-handoff.json` 與對應 bundle 交給管理正式站 Repo 的協調工作階段處理。
+若出現「頁面 HTML 已更新，但 `app/analytics.js`、`app/heroicons.js`、`favicon.ico` 或 `public/social-preview.png` 404」，代表正式站內容不完整。先確認這些檔案已在 `main`，再查看本 Repo 最近一次 GitHub Pages 部署是否成功。
 
 ## 固定推送順序
 
@@ -386,7 +386,7 @@ bash scripts/release-site.sh verify
 bash scripts/release-site.sh rollback --confirm --verify
 ```
 
-這條命令同樣需要新的文件審閱與一次性 rollback AUTH；先前 publish AUTH 不會自動包含 rollback。外部 `dinopeng-com` 回復也不包含在 source rollback AUTH 中，必須由其獨立 executor 另案申請。
+這條命令同樣需要新的文件審閱與一次性 rollback AUTH；先前 publish AUTH 不會自動包含 rollback。回復 commit 推送到 `main` 後會直接更新正式網站。
 
 腳本會讀取 `.release/last-publish.env`，以保存的 `REMOTE_BEFORE` 將公開網站樹（`index.html`、favicon、`app/`、各頁面目錄、`data/` 與 `public/`）恢復成發布前內容，再建立新的 source commit。控制流程、測試與文件保留目前版本，避免回復網站內容時同時刪除正在執行的 release 工具。
 
@@ -394,17 +394,16 @@ bash scripts/release-site.sh rollback --confirm --verify
 
 若最近一次 publish 只有文件、測試或 release 工具異動，公開網站樹沒有差異，`rollback` 會在建立 `.release/pending-rollback.env` 前停止；此情況沒有外部網站版本需要回復，也不應建立空的 rollback commit。
 
-發布與回復 pending 狀態互斥：存在 `.release/pending-publish.env` 時不得開始回復，存在 `.release/pending-rollback.env` 時也不得開始新發布。回復以新 commit 表達，不使用 `reset --hard` 或 force push；若原發布範圍含 merge commit 或 commit 數不符則直接停止。正式站部署仍須由協調工作階段依新交接包處理。
+發布與回復 pending 狀態互斥：存在 `.release/pending-publish.env` 時不得開始回復，存在 `.release/pending-rollback.env` 時也不得開始新發布。回復以新 commit 表達，不使用 `reset --hard` 或 force push；若原發布範圍含 merge commit 或 commit 數不符則直接停止。推送完成後由 GitHub Pages 自動更新正式網站。
 
 ```text
 1. 在 TP Trees source repo 跑 `release-site.sh status` 與 `release-site.sh prepare`。
-2. 確認 source repo diff，使用 `release-site.sh publish --confirm` 推送 `doublemoreart-dotcom/tptrees`。
-3. 把 `source-ready` 的 `.release/release-handoff.json` 與對應 bundle 交給中央協調工作階段驗證；`candidate` 不得交付部署。
-4. 由中央協調工作階段另案授權 portal 整合與 `doublemoreart-dotcom/dinopeng-com` 發布；TP Trees 工作階段不得直接操作 `aidata-portal` 或 `dinopeng-com`。
-5. 外部部署完成後跑 `release-site.sh verify`。
+2. 確認 source repo diff 並取得授權，使用 `release-site.sh publish --confirm` 推送 `main`；這一步就會上線。
+3. 等本 Repo 的 GitHub Pages 部署完成。
+4. 跑 `release-site.sh verify`，確認正式網站與本機版本指紋一致。
 ```
 
-正式網址 `https://dinopeng.com/tptrees/` 只有在外部部署完成後才會更新；只推 source repo 不代表正式站已發布。
+合併或推送到 `main` 後，GitHub Pages 會自動更新 `https://dinopeng.com/tptrees/`；推送分支或建立 PR 不會影響正式網站。
 
 ## 樹種圖片補完流程
 
