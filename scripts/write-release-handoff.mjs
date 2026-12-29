@@ -32,7 +32,7 @@ if (releaseStatusArg === "source-ready" && workingTreeDirty) {
   throw new Error("A source-ready handoff requires a clean TP Trees worktree");
 }
 const handoff = {
-  schemaVersion: 2,
+  schemaVersion: 3,
   generatedAt: new Date().toISOString(),
   source: {
     repository: "doublemoreart-dotcom/tptrees",
@@ -49,18 +49,16 @@ const handoff = {
     sizeBytes: Number(bundleSizeArg),
     destinationPath: "tptrees/",
   },
-  externalActionRequired: {
-    coordinationRequired: true,
+  publication: {
+    repository: "doublemoreart-dotcom/tptrees",
+    branch: "main",
+    method: "github-pages",
+    url: "https://dinopeng.com/tptrees/",
+    mainUpdatesLiveSite: true,
     authorizationRequired: true,
-    publicationRepository: "doublemoreart-dotcom/dinopeng-com",
-    separatedRepositories: [
-      "doublemoreart-dotcom/aidata-portal",
-      "doublemoreart-dotcom/dinopeng-com",
-    ],
-    action: releaseStatusArg === "source-ready"
-      ? "A coordinating task must validate this immutable source commit, then separately authorize any portal integration and publication through doublemoreart-dotcom/dinopeng-com."
-      : "Candidate only. This handoff must not be deployed; publish the TP Trees source first and generate a source-ready handoff.",
-    permittedInThisSession: false,
+    nextAction: releaseStatusArg === "source-ready"
+      ? "This source commit is on main. Wait for GitHub Pages to finish, then run release-site.sh verify."
+      : "Candidate only. This version is not published; merging or pushing it to main updates the live site and requires explicit authorization.",
   },
 };
 

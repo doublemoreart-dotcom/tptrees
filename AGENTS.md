@@ -4,7 +4,9 @@
 - Keep all internal navigation compatible with the `/tptrees/` deployment prefix.
 - Preserve evidence links and clearly distinguish available public data from identified gaps.
 - Run `node --test tests/routes.test.mjs` after modifying pages or navigation.
-- Do not add a `CNAME` file here while `dinopeng.com` is served by the portal repository.
+- GitHub Pages serves `https://dinopeng.com/tptrees/` directly from this repository's `main` branch. Any merge or push to `main` is a live publication, so obtain the owner's explicit approval first.
+- Do not add a `CNAME` file here; the homepage repository `doublemoreart-dotcom/doublemoreart-dotcom.github.io` owns the domain.
+- `doublemoreart-dotcom/dinopeng-com` and `doublemoreart-dotcom/aidata-portal` no longer publish this site; do not hand releases to them.
 
 ## Repository authorization
 

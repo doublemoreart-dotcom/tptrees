@@ -51,7 +51,9 @@ bash scripts/preflight-release.sh
 
 ## 更新資料
 
-更新流程只會修改與推送本專案 `doublemoreart-dotcom/tptrees`。它不會寫入本機鏡像、入口網站 Repo、GitHub Pages、網域或其他部署設定。
+更新流程只會修改與推送本專案 `doublemoreart-dotcom/tptrees`。它不會寫入本機鏡像、其他 Repo、Pages 設定或網域。
+
+**GitHub Pages 直接從本 Repo 的 `main` 發布正式網站，合併或推送到 `main` 就是上線。**
 
 先看來源分支、遠端差異、版本指紋與未提交檔案：
 
@@ -78,10 +80,10 @@ bash scripts/release-site.sh prepare
 輸出位於 `.release/`：
 
 - `bundles/tptrees-<fingerprint>.tar.gz`：只含正式網站需要的公開檔案；相同內容會產生相同的 bundle SHA-256。
-- `release-handoff.json`：來源 commit、版本指紋、候選／可交接狀態、bundle SHA-256、檔案大小、目標路徑與外部部署需求。
+- `release-handoff.json`：來源 commit、版本指紋、候選／可交接狀態、bundle SHA-256、檔案大小、目標路徑與發布方式。
 - `last-prepare.env`：本次準備狀態，供發布與追蹤使用。
 
-確認差異後，只推 TP Trees source Repo：
+確認差異並取得授權後，發布 TP Trees（推送 `main`，正式網站會直接更新）：
 
 ```bash
 bash scripts/release-site.sh publish --message "Describe update" --confirm
@@ -89,7 +91,7 @@ bash scripts/release-site.sh publish --message "Describe update" --confirm
 
 這條命令不是一般日常指令。任何 source commit/push 前，除非使用者已提供仍有效的 authority 決定，必須先由文件／規則 task `01a01b1b-94d8-7f52-b5e1-f195d91e1f6d` 完成發布審閱，再由 authority `019f5fbe-f9d6-7af1-94ad-d36b38ecdd97` 核發一次性 AUTH；文件 task 的回覆不能取代 AUTH。
 
-`publish` 會先確認目前 source 未落後或分叉自 `github/main`，再預檢、依本次核准的精確路徑 allowlist staging、commit 並以 fast-forward push；prepare 後、staging 前與 staging 後的路徑集合都必須與核准範圍完全一致，不得使用全域 staging。AUTH 必須綁定 executor、base/head SHA、路徑集合、commit message、fingerprint、bundle SHA、唯一命令、期限與失效條件；任一值漂移即停止。流程不會改動任何外部專案。`doublemoreart-dotcom/aidata-portal` 是獨立的 Private portal Repo，目前正式 Pages 發布 Repo 是 `doublemoreart-dotcom/dinopeng-com`；兩者都只能由中央協調工作階段另案授權處理。
+`publish` 會先確認目前 source 未落後或分叉自 `github/main`，再預檢、依本次核准的精確路徑 allowlist staging、commit 並以 fast-forward push；prepare 後、staging 前與 staging 後的路徑集合都必須與核准範圍完全一致，不得使用全域 staging。AUTH 必須綁定 executor、base/head SHA、路徑集合、commit message、fingerprint、bundle SHA、唯一命令、期限與失效條件；任一值漂移即停止。流程不會改動任何外部專案。推送完成後 GitHub Pages 會直接更新正式網站，不需要再交給其他 Repo；舊的 `dinopeng-com` 與 `aidata-portal` 已停止發布本站。
 
 若 push 或 source-ready handoff finalize 中斷，`.release/pending-publish.env` 會保留遠端基底、發布後 commit 與 commit 數；修正環境後重跑同一條 `publish --confirm`，腳本只會在遠端仍位於保存的基底或已發布 commit 時安全續跑。遠端若有其他更新會停止。
 
@@ -105,7 +107,7 @@ bash scripts/release-site.sh verify
 bash scripts/release-site.sh rollback --confirm
 ```
 
-Rollback 也是新的 source commit/push，必須重新經過文件審閱與一次性 authority AUTH；既有 `last-publish.env` 是交易證據，不是持續授權。回復會以發布前的遠端 SHA 為基底，把公開網站樹（頁面、資產與資料）恢復到發布前內容，再建立新的 source commit；release 腳本、測試與文件不會跟著舊網站內容退版，也不使用 destructive reset 或 force push。`.release/pending-rollback.env` 會依序記錄 `restoring`、`committed`、`ready` 階段，因此從網站樹恢復、commit、bundle、push 到 source-ready handoff finalize 任一階段中斷，都只能在同一 AUTH 與交易邊界內重跑相同的 `rollback --confirm` 安全續跑。若該次 publish 只有文件或工具異動而沒有公開網站差異，腳本會在建立 pending 狀態前停止，因為沒有網站版本需要回復。遠端若已有其他版本、工作樹含非預期手動修改，或 rollback commit 改到公開樹以外的檔案，腳本也會停止。外部部署回復仍須使用新交接包，由 `dinopeng-com` 的獨立 executor 另案取得 AUTH。
+Rollback 也是新的 source commit/push，必須重新經過文件審閱與一次性 authority AUTH；既有 `last-publish.env` 是交易證據，不是持續授權。回復會以發布前的遠端 SHA 為基底，把公開網站樹（頁面、資產與資料）恢復到發布前內容，再建立新的 source commit；release 腳本、測試與文件不會跟著舊網站內容退版，也不使用 destructive reset 或 force push。`.release/pending-rollback.env` 會依序記錄 `restoring`、`committed`、`ready` 階段，因此從網站樹恢復、commit、bundle、push 到 source-ready handoff finalize 任一階段中斷，都只能在同一 AUTH 與交易邊界內重跑相同的 `rollback --confirm` 安全續跑。若該次 publish 只有文件或工具異動而沒有公開網站差異，腳本會在建立 pending 狀態前停止，因為沒有網站版本需要回復。遠端若已有其他版本、工作樹含非預期手動修改，或 rollback commit 改到公開樹以外的檔案，腳本也會停止。回復 commit 推送到 `main` 後，正式網站會直接恢復，不需要另外部署。
 
 底層資料更新腳本也可單獨使用：
 
