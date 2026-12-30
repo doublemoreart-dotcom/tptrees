@@ -100,6 +100,8 @@
     .siteFooterInner{width:min(1160px,calc(100% - var(--page-gutter) * 2));margin:0 auto;display:grid;grid-template-columns:minmax(180px,.34fr) minmax(0,.66fr);gap:18px;align-items:start}
     .siteFooter strong{color:var(--forest);font-size:.98rem}
     .siteFooter p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.7}
+    .siteFooter .madeBy{display:flex;flex-wrap:wrap;align-items:center;gap:0 .3em;grid-column:-2/-1;word-break:normal}
+    .siteFooter .madeBy a{display:inline-flex;min-height:44px;align-items:center;color:var(--forest);font-weight:700;text-decoration:underline;text-underline-offset:3px}
     .preloader{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:28px;background:var(--bg);transition:opacity .32s ease,visibility .32s ease}
     .preloader.isHidden{opacity:0;visibility:hidden;pointer-events:none}
     .preloaderCard{width:min(420px,100%);padding:28px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--paper);box-shadow:var(--shadow)}
@@ -203,6 +205,7 @@
     <div class="siteFooterInner">
       <strong>Open Data 使用聲明</strong>
       <p>本網站以<a href="https://data.taipei/dataset/detail?id=7a49d00c-a5ff-4a6b-be9e-aaa6dc1ff7e8" target="_blank" rel="noopener" style="text-decoration:underline;text-underline-offset:3px">臺北市政府資料大平臺「臺北市行道樹分布圖」</a>公開資料為基礎，整理為市民查詢、理解與公共討論用途。今天給我一棵樹僅作為認識樹種與導入查驗流程的互動入口，不代表官方即時狀態、樹木健康診斷、工程核准或法律裁定。</p>
+      <p class="madeBy">由 <a href="https://dinopeng.com/">Dino Peng</a> 製作・<a href="https://dinopeng.com/experiments/">看更多實驗作品</a></p>
     </div>
   </footer>
 <script src="../app/vendor/gsap.min.js"></script>
